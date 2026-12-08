@@ -1,0 +1,48 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Unpack binary assets
+        run: |
+          set -euo pipefail
+          cat bin-assets.part-*.b64 | base64 -d > bin-assets.tar.gz
+          tar -xzf bin-assets.tar.gz
+          rm -f bin-assets.tar.gz bin-assets.part-*.b64
+          rm -rf chk
+          test -f assets/hero.mp4
+          test -f assets/hero-poster.webp
+          test -f index.html
+          test -f felujitas.html
+          ls -la assets
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
